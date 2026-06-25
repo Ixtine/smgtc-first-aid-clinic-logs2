@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>First Aid Clinic – Daily Log | NGCB</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#F5F7FA;color:#1A2740;min-height:100vh;}
+header{background:#1A2740;color:#fff;padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.28);}
+.header-brand{display:flex;align-items:center;gap:12px;}
+.cross-icon{width:34px;height:34px;background:#C0392B;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.cross-icon svg{width:20px;height:20px;fill:white;}
+.brand-text h1{font-family:Georgia,serif;font-size:1.05rem;font-weight:700;}
+.brand-text p{font-size:0.68rem;color:#8DA0BF;text-transform:uppercase;letter-spacing:0.08em;}
+.header-right{display:flex;align-items:center;gap:14px;}
+#live-clock{font-size:0.95rem;font-weight:700;color:#fff;}
+#today-label{font-size:0.68rem;color:#8DA0BF;}
+.admin-badge{background:#B8860B;color:#fff;font-size:0.68rem;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0.06em;display:none;}
+.admin-badge.visible{display:inline-block;}
+.sync-bar{background:#EEF2FF;border-bottom:1px solid #C7D2FE;padding:6px 28px;display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;color:#3730A3;flex-wrap:wrap;gap:6px;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#6B7280;display:inline-block;margin-right:6px;}
+.sync-dot.live{background:#22C55E;box-shadow:0 0 0 3px #BBF7D0;}
+.sync-dot.syncing{background:#D97706;}
+.sync-dot.error{background:#C0392B;}
+.user-bar{background:#fff;border-bottom:2px solid #DDE3EC;padding:8px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.user-bar label{font-size:0.75rem;font-weight:700;color:#6B7A99;text-transform:uppercase;letter-spacing:0.06em;}
+.user-bar input{font-size:0.85rem;border:1.5px solid #DDE3EC;border-radius:8px;padding:6px 10px;color:#1A2740;width:210px;outline:none;background:#fff;}
+.user-bar .who-hint{font-size:0.75rem;color:#6B7A99;}
+.admin-bar{background:#FEF9E7;border-bottom:2px solid #F0D060;padding:7px 28px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.admin-bar label{font-size:0.73rem;font-weight:700;color:#B8860B;text-transform:uppercase;letter-spacing:0.06em;}
+.admin-bar input{font-family:monospace;font-size:0.9rem;border:1.5px solid #D4B800;border-radius:8px;padding:5px 10px;background:#FFFDE7;color:#1A2740;letter-spacing:0.18em;outline:none;width:180px;}
+.btn-unlock{background:#B8860B;color:#fff;border:none;border-radius:8px;padding:6px 16px;font-size:0.78rem;font-weight:700;cursor:pointer;}
+.btn-unlock:hover{opacity:0.88;}
+.btn-lock{background:#ccc;color:#1A2740;border:none;border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:700;cursor:pointer;display:none;}
+.admin-hint{font-size:0.72rem;color:#6B7A99;}
+.admin-active-msg{font-size:0.78rem;color:#B8860B;font-weight:700;display:none;}
+.admin-warn{font-size:0.72rem;color:#C0392B;display:none;font-weight:700;}
+.main-wrap{max-width:1500px;margin:0 auto;padding:24px 20px 60px;}
+.dash-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.stat-card{background:#fff;border-radius:8px;padding:16px 18px;box-shadow:0 2px 12px rgba(26,39,64,0.08);}
+.stat-card.s-total{border-top:3px solid #1A2740;}
+.stat-card.s-ongoing{border-top:3px solid #D97706;}
+.stat-card.s-treated{border-top:3px solid #1A7A4A;}
+.stat-card.s-referred{border-top:3px solid #C0392B;}
+.stat-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.07em;color:#6B7A99;margin-bottom:4px;}
+.stat-value{font-size:1.9rem;font-weight:700;font-family:Georgia,serif;line-height:1;}
+.s-total .stat-value{color:#1A2740;}
+.s-ongoing .stat-value{color:#D97706;}
+.s-treated .stat-value{color:#1A7A4A;}
+.s-referred .stat-value{color:#C0392B;}
+.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;}
+.toolbar-left,.toolbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.section-title{font-family:Georgia,serif;font-size:1.1rem;font-weight:700;color:#1A2740;}
+input[type="date"],input[type="text"],input[type="time"],select,textarea{font-family:'Segoe UI',system-ui,sans-serif;font-size:0.855rem;border:1.5px solid #DDE3EC;border-radius:8px;padding:7px 10px;background:#fff;color:#1A2740;outline:none;}
+input:focus,select:focus,textarea:focus{border-color:#1A2740;}
+.btn{font-family:'Segoe UI',system-ui,sans-serif;font-size:0.855rem;font-weight:600;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn-primary{background:#C0392B;color:white;}
+.btn-primary:hover{opacity:0.88;}
+.btn-ghost{background:#DDE3EC;color:#1A2740;}
+.btn-ghost:hover{background:#CDD5E0;}
+.btn-sm{padding:5px 12px;font-size:0.76rem;}
+.btn-edit{background:#EAF0FF;color:#2E4060;font-size:0.76rem;padding:5px 10px;border-radius:6px;border:1px solid #C0CDE8;cursor:pointer;font-weight:600;}
+.btn-del{background:#FDECEA;color:#C0392B;font-size:0.76rem;padding:5px 10px;border-radius:6px;border:1px solid #E8B4B0;cursor:pointer;font-weight:600;}
+.search-wrap{position:relative;}
+.search-wrap input{padding-left:30px;width:200px;}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:#6B7A99;pointer-events:none;font-size:0.85rem;}
+.table-wrap{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(26,39,64,0.08);overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:0.79rem;min-width:1600px;}
+thead{background:#1A2740;color:#fff;}
+th{text-align:left;padding:10px 11px;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;white-space:nowrap;}
+tbody tr{border-bottom:1px solid #DDE3EC;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#F0F4FF;}
+tbody tr.admin-row{background:#FFFDE7;}
+tbody tr.admin-row:hover{background:#FFF8C0;}
+td{padding:9px 11px;vertical-align:top;}
+.cell-main{font-weight:600;color:#1A2740;}
+.cell-sub{font-size:0.71rem;color:#6B7A99;margin-top:2px;line-height:1.4;}
+.cell-navy{font-size:0.71rem;color:#2E4060;margin-top:1px;}
+.cell-warn{font-size:0.71rem;color:#C0392B;margin-top:2px;}
+.cell-wrap{max-width:160px;white-space:normal;}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;}
+.b-minor{background:#E6F5ED;color:#1A7A4A;}
+.b-moderate{background:#FFF8E1;color:#92680A;}
+.b-severe{background:#FDECEA;color:#C0392B;}
+.b-treated{background:#E6F5ED;color:#1A7A4A;}
+.b-ongoing{background:#FFF8E1;color:#92680A;}
+.b-referred{background:#FDECEA;color:#C0392B;}
+.b-navy{background:#EAF0FF;color:#2E4060;}
+.filed-tag{display:inline-flex;align-items:center;gap:4px;background:#FEF9E7;border:1px solid #E0C040;color:#B8860B;font-size:0.63rem;font-weight:700;padding:2px 8px;border-radius:20px;margin-top:4px;white-space:nowrap;}
+.empty-state{text-align:center;padding:50px 24px;color:#6B7A99;}
+#loading-screen{position:fixed;inset:0;background:#1A2740;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500;}
+#loading-screen .cross-big{width:64px;height:64px;background:#C0392B;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;}
+#loading-screen .cross-big svg{width:40px;height:40px;fill:white;}
+#loading-screen p{color:#8DA0BF;font-size:0.85rem;margin-top:10px;}
+#loading-screen h2{font-family:Georgia,serif;color:white;font-size:1.2rem;}
+.spinner{width:32px;height:32px;border:3px solid #2E4060;border-top-color:#C0392B;border-radius:50%;animation:spin 0.8s linear infinite;margin-top:24px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.panel-overlay{display:none;position:fixed;inset:0;background:rgba(10,18,35,0.5);z-index:200;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;}
+.panel-overlay.open{display:flex;}
+.panel{background:#fff;border-radius:12px;width:100%;max-width:740px;box-shadow:0 20px 60px rgba(0,0,0,0.25);overflow:hidden;}
+.panel-head{background:#1A2740;color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;}
+.panel-head h2{font-size:0.95rem;font-family:Georgia,serif;}
+.panel-close{background:none;border:none;color:#8DA0BF;cursor:pointer;font-size:1.3rem;line-height:1;}
+.panel-close:hover{color:white;}
+.panel-body{padding:0 22px 22px;max-height:calc(90vh - 60px);overflow-y:auto;}
+.fs-header{font-size:0.69rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#fff;background:#2E4060;padding:7px 12px;border-radius:5px;margin:18px 0 12px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid .full{grid-column:1/-1;}
+.form-group label{display:block;font-size:0.69rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#6B7A99;margin-bottom:4px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;}
+textarea{resize:vertical;min-height:58px;}
+.vitals-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.v-label{display:block;font-size:0.63rem;font-weight:700;text-transform:uppercase;color:#6B7A99;margin-bottom:3px;}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid #DDE3EC;}
+.toast{position:fixed;bottom:24px;right:24px;background:#1A2740;color:white;padding:11px 20px;border-radius:8px;font-size:0.85rem;font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,0.25);transform:translateY(70px);opacity:0;transition:transform 0.3s,opacity 0.3s;z-index:999;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.ok{border-left:4px solid #22C55E;}
+.toast.err{border-left:4px solid #C0392B;}
+@media(max-width:680px){.dash-row{grid-template-columns:1fr 1fr;}.form-grid{grid-template-columns:1fr;}.form-grid .full{grid-column:1;}.vitals-grid{grid-template-columns:repeat(3,1fr);}}
+@media print{header,.sync-bar,.user-bar,.admin-bar,.toolbar,.btn,.dash-row,.panel-overlay{display:none!important;}}
+</style>
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="cross-big"><svg viewBox="0 0 24 24"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg></div>
+  <h2>First Aid Clinic Daily Log</h2>
+  <p>Connecting to shared database…</p>
+  <div class="spinner"></div>
+</div>
+
+<header>
+  <div class="header-brand">
+    <div class="cross-icon"><svg viewBox="0 0 24 24"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg></div>
+    <div class="brand-text">
+      <h1>First Aid Clinic — Daily Log</h1>
+      <p>New Golden City Builders &amp; Development Corporation</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="admin-badge" id="admin-badge">⭐ ADMIN MODE</span>
+    <div style="text-align:right;">
+      <div id="live-clock"></div>
+      <div id="today-label"></div>
+    </div>
+  </div>
+</header>
+
+<div class="user-bar">
+  <label>Your Name:</label>
+  <input type="text" id="user-name-input" placeholder="e.g. Nurse Santos, Medic Cruz…" maxlength="60"/>
+  <span class="who-hint">Entries you file will be tagged with this name.</span>
+</div>
+
+<div class="admin-bar">
+  <label>🔒 Admin Access:</label>
+  <input type="password" id="admin-pass-input" placeholder="Passcode" maxlength="30" onkeydown="if(event.key==='Enter')tryUnlock()"/>
+  <button class="btn-unlock" onclick="tryUnlock()">Unlock</button>
+  <button class="btn-lock" id="btn-lock" onclick="lockAdmin()">🔒 Lock</button>
+  <span class="admin-hint" id="admin-hint">Enter admin passcode to view all entries.</span>
+  <span class="admin-warn" id="admin-warn">❌ Incorrect passcode.</span>
+  <span class="admin-active-msg" id="admin-active-msg">✅ Admin mode active — viewing all entries.</span>
+</div>
+
+<div class="sync-bar">
+  <span><span class="sync-dot" id="sync-dot"></span><span id="sync-status">Connecting…</span></span>
+  <span id="last-sync-label" style="color:#6B7A99;"></span>
+</div>
+
+<div class="main-wrap">
+  <div class="dash-row">
+    <div class="stat-card s-total">   <div class="stat-label">Total Today</div>        <div class="stat-value" id="st-total">—</div></div>
+    <div class="stat-card s-ongoing"> <div class="stat-label">Ongoing / Monitored</div><div class="stat-value" id="st-ongoing">—</div></div>
+    <div class="stat-card s-treated"> <div class="stat-label">Treated &amp; Released</div><div class="stat-value" id="st-treated">—</div></div>
+    <div class="stat-card s-referred"><div class="stat-label">Referred to Hospital</div><div class="stat-value" id="st-referred">—</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-left"><span class="section-title">Patient Log</span></div>
+    <div class="toolbar-right">
+      <label style="font-size:0.78rem;color:#6B7A99;">Date:</label>
+      <input type="date" id="filter-date"/>
+      <button class="btn btn-ghost btn-sm" onclick="clearFilter()">Show All</button>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Name / complaint…" oninput="renderTable()"/>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">🖨 Print</button>
+      <button class="btn btn-primary" onclick="openPanel()">＋ Add Entry</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Date / Time</th><th>Patient</th>
+          <th>Location / Activity</th><th>Type of Case</th>
+          <th>Complaint &amp; Assessment</th><th>Sev.</th>
+          <th>Vital Signs</th><th>Treatment &amp; Medicine</th>
+          <th>PPE Worn</th><th>Status &amp; Disposition</th>
+          <th>Referral</th><th>Attended By / Witness</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="log-tbody"></tbody>
+    </table>
+    <div id="empty-state" class="empty-state" style="display:none;">
+      <p style="font-size:2rem;margin-bottom:8px;">📋</p>
+      <p>No entries found. Add the first entry for today.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Panel -->
+<div class="panel-overlay" id="panel-overlay" onclick="overlayClick(event)">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="panel-title">Add New Patient Entry</h2>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="fs-header">📋 Visit Information</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Date *</label><input type="date" id="f-date"/></div>
+        <div class="form-group"><label>Time *</label><input type="time" id="f-time"/></div>
+      </div>
+      <div class="fs-header">👤 Patient Information</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Patient Name *</label><input type="text" id="f-name" placeholder="Full name"/></div>
+        <div class="form-group"><label>Contact Number</label><input type="text" id="f-contact" placeholder="e.g. 09XX-XXX-XXXX"/></div>
+        <div class="form-group"><label>Age</label><input type="text" id="f-age" placeholder="e.g. 34"/></div>
+        <div class="form-group"><label>Gender</label>
+          <select id="f-gender"><option value="">— Select —</option><option>Male</option><option>Female</option><option>Other</option></select>
+        </div>
+        <div class="form-group"><label>Company / Subcontractor</label>
+          <select id="f-company">
+            <option value="">— Select —</option>
+            <option>NGCB (Main)</option><option>AMO</option><option>ESF</option>
+            <option>BATULA</option><option>PRESCON</option><option>ARBB</option>
+            <option>GBC</option><option>GGC</option><option>ICC</option>
+            <option>PHASES</option><option>SM EDD</option><option>CONSTECH</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Allergy to Medicine</label>
+          <select id="f-allergy" onchange="toggleAllergyDetail()">
+            <option value="">— Unknown —</option><option value="No">No</option><option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div class="form-group full" id="allergy-detail-wrap" style="display:none;">
+          <label>Specify Allergy</label>
+          <input type="text" id="f-allergydetail" placeholder="e.g. Penicillin, Aspirin, NSAIDs…"/>
+        </div>
+      </div>
+      <div class="fs-header">📍 Incident Details</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Location in Site</label><input type="text" id="f-location" placeholder="e.g. Tower A Level 5, Basement…"/></div>
+        <div class="form-group"><label>Activity at Time of Incident</label><input type="text" id="f-activity" placeholder="e.g. Formworks, Excavation…"/></div>
+        <div class="form-group full"><label>Chief Complaint *</label><input type="text" id="f-complaint" placeholder="e.g. Laceration on right hand, Headache…"/></div>
+        <div class="form-group"><label>Body Part Affected</label><input type="text" id="f-bodypart" placeholder="e.g. Right hand, Left eye…"/></div>
+        <div class="form-group"><label>Type of Case</label>
+          <select id="f-typeofcase">
+            <option value="">— Select —</option>
+            <option>First Aid</option><option>Medical Consultation</option>
+            <option>Injury</option><option>Illness</option><option>Heat Stress</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Nature of Injury / Illness</label><input type="text" id="f-nature" placeholder="e.g. Laceration, Abrasion, Fever…"/></div>
+        <div class="form-group"><label>Cause / Mechanism</label><input type="text" id="f-cause" placeholder="e.g. Hit by object, Slipped…"/></div>
+        <div class="form-group"><label>PPE Worn During Incident</label><input type="text" id="f-ppeworn" placeholder="e.g. Helmet, Gloves, Safety shoes…"/></div>
+        <div class="form-group"><label>Witness / Companion Name</label><input type="text" id="f-witness" placeholder="Name of witness or companion"/></div>
+      </div>
+      <div class="fs-header">🩺 Clinical Assessment</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Severity</label>
+          <select id="f-severity"><option value="Minor">Minor</option><option value="Moderate">Moderate</option><option value="Severe">Severe</option></select>
+        </div>
+        <div class="form-group full"><label>Vital Signs</label>
+          <div class="vitals-grid">
+            <div><span class="v-label">BP (mmHg)</span><input type="text" id="f-bp" placeholder="e.g. 120/80"/></div>
+            <div><span class="v-label">Pulse (bpm)</span><input type="text" id="f-pr" placeholder="e.g. 78"/></div>
+            <div><span class="v-label">Resp. (/min)</span><input type="text" id="f-rr" placeholder="e.g. 18"/></div>
+            <div><span class="v-label">Temp (°C)</span><input type="text" id="f-temp" placeholder="e.g. 36.8"/></div>
+            <div><span class="v-label">SpO₂ (%)</span><input type="text" id="f-spo2" placeholder="e.g. 98"/></div>
+          </div>
+        </div>
+      </div>
+      <div class="fs-header">💊 Treatment &amp; Medication</div>
+      <div class="form-grid">
+        <div class="form-group full"><label>Treatment Given</label><textarea id="f-treatment" placeholder="e.g. Wound cleaning, bandaging, cold compress…"></textarea></div>
+        <div class="form-group full"><label>Medicine Given</label><textarea id="f-medicine" placeholder="Name, dosage, time given — e.g. Paracetamol 500mg, 1 tab, 10:30 AM"></textarea></div>
+      </div>
+      <div class="fs-header">🏥 Disposition &amp; Follow-up</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Status</label>
+          <select id="f-status"><option value="Treated">Treated &amp; Released</option><option value="Ongoing">Ongoing / Monitored</option><option value="Referred">Referred to Hospital</option></select>
+        </div>
+        <div class="form-group"><label>Fit to Return to Work?</label>
+          <select id="f-fittowork"><option value="">— Select —</option><option>Fit to Work</option><option>Light Duty</option><option>Sent Home</option><option>Referred</option></select>
+        </div>
+        <div class="form-group"><label>Lost Time?</label>
+          <select id="f-losttime"><option value="">— Select —</option><option value="No">No</option><option value="Yes">Yes</option></select>
+        </div>
+        <div class="form-group"><label>Referral Needed?</label>
+          <select id="f-referralneeded"><option value="">— Select —</option><option value="No">No</option><option value="Yes">Yes</option></select>
+        </div>
+        <div class="form-group full"><label>Hospital / Clinic Referred To</label><input type="text" id="f-hospitalreferred" placeholder="If referred, enter hospital or clinic name"/></div>
+        <div class="form-group"><label>Attended By</label><input type="text" id="f-attendant" placeholder="First aider / nurse name"/></div>
+        <div class="form-group"><label>Remarks / Follow-up Notes</label><input type="text" id="f-remarks" placeholder="Optional notes"/></div>
+      </div>
+      <div class="fs-header">✍️ Signatures (Printed Name)</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Nurse / First Aider Signature</label><input type="text" id="f-nursesig" placeholder="Print full name"/></div>
+        <div class="form-group"><label>Patient Signature</label><input type="text" id="f-patientsig" placeholder="Print full name"/></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closePanel()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEntry()" id="save-btn">Save Entry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY='ngcb_fa_log_v2';
+const ADMIN_PASS='NGCBSMGTC2026';
+let logs=[],editId=null,lastSyncTime=null,isAdmin=false;
+
+function updateClock(){
+  const n=new Date();
+  document.getElementById('live-clock').textContent=n.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('today-label').textContent=n.toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+setInterval(updateClock,1000);updateClock();
+
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function nowTime(){return new Date().toTimeString().slice(0,5);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function fmt(d){if(!d)return'';const[y,m,dd]=d.split('-');return`${m}/${dd}/${y}`;}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function severityBadge(s){const c={Minor:'b-minor',Moderate:'b-moderate',Severe:'b-severe'};return`<span class="badge ${c[s]||'b-minor'}">${esc(s)}</span>`;}
+function statusBadge(s){const c={Treated:'b-treated',Ongoing:'b-ongoing',Referred:'b-referred'};return`<span class="badge ${c[s]||'b-treated'}">${esc(s)}</span>`;}
+function typeBadge(t){const c={'First Aid':'b-minor','Medical Consultation':'b-navy','Injury':'b-moderate','Illness':'b-moderate','Heat Stress':'b-referred'};return`<span class="badge ${c[t]||'b-navy'}">${esc(t)}</span>`;}
+function fitBadge(f){const c={'Fit to Work':'b-treated','Light Duty':'b-ongoing','Sent Home':'b-moderate','Referred':'b-referred'};return f?`<span class="badge ${c[f]||''}" style="font-size:0.6rem;">${esc(f)}</span>`:'';}
+function filedTag(n){return`<span class="filed-tag">👤 ${esc(n||'Unknown')}</span>`;}
+
+async function loadFromStorage(){
+  try{const r=await window.storage.get(STORAGE_KEY,true);logs=r&&r.value?JSON.parse(r.value):[];return true;}
+  catch(e){logs=[];return false;}
+}
+async function saveToStorage(){
+  try{setSyncState('syncing');await window.storage.set(STORAGE_KEY,JSON.stringify(logs),true);lastSyncTime=new Date();setSyncState('live');return true;}
+  catch(e){setSyncState('error');return false;}
+}
+function setSyncState(s){
+  const dot=document.getElementById('sync-dot'),lbl=document.getElementById('sync-status'),last=document.getElementById('last-sync-label');
+  dot.className='sync-dot '+s;
+  if(s==='live'){lbl.textContent='Live — shared log active';if(lastSyncTime)last.textContent='Last synced: '+lastSyncTime.toLocaleTimeString('en-PH');}
+  else if(s==='syncing')lbl.textContent='Syncing…';
+  else if(s==='error')lbl.textContent='Sync error — check connection';
+  else lbl.textContent='Connecting…';
+}
+async function poll(){
+  const prev=logs.length;await loadFromStorage();renderTable();setSyncState('live');
+  if(logs.length>prev&&prev>=0)showToast(`New entries available.`,'ok');
+}
+
+function tryUnlock(){
+  const v=document.getElementById('admin-pass-input').value;
+  const warn=document.getElementById('admin-warn'),hint=document.getElementById('admin-hint'),
+        msg=document.getElementById('admin-active-msg'),lock=document.getElementById('btn-lock'),
+        badge=document.getElementById('admin-badge');
+  if(v===ADMIN_PASS){
+    isAdmin=true;warn.style.display='none';hint.style.display='none';
+    msg.style.display='inline';lock.style.display='inline-block';badge.classList.add('visible');
+    document.getElementById('admin-pass-input').value='';
+    renderTable();showToast('Admin mode unlocked.','ok');
+  } else {
+    warn.style.display='inline';hint.style.display='none';
+    setTimeout(()=>{warn.style.display='none';hint.style.display='inline';},2500);
+  }
+}
+function lockAdmin(){
+  isAdmin=false;
+  document.getElementById('admin-active-msg').style.display='none';
+  document.getElementById('btn-lock').style.display='none';
+  document.getElementById('admin-badge').classList.remove('visible');
+  document.getElementById('admin-hint').style.display='inline';
+  renderTable();showToast('Admin mode locked.','ok');
+}
+function currentUser(){return document.getElementById('user-name-input').value.trim()||'Unknown';}
+
+function renderTable(){
+  const fd=document.getElementById('filter-date').value;
+  const q=(document.getElementById('search-input').value||'').toLowerCase();
+  const myName=currentUser();
+  const tbody=document.getElementById('log-tbody');
+  let pool=isAdmin?logs:logs.filter(r=>(r.filedBy||'')===myName);
+  let filtered=pool.filter(r=>{
+    if(fd&&r.date!==fd)return false;
+    if(q&&!(r.name.toLowerCase().includes(q)||r.complaint.toLowerCase().includes(q)))return false;
+    return true;
+  }).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  tbody.innerHTML='';
+  document.getElementById('empty-state').style.display=filtered.length===0?'block':'none';
+  filtered.forEach((r,i)=>{
+    const vsItems=[r.bp?`BP: ${r.bp}`:'',r.pr?`PR: ${r.pr}`:'',r.rr?`RR: ${r.rr}`:'',r.temp?`T: ${r.temp}°C`:'',r.spo2?`SpO₂: ${r.spo2}%`:''].filter(Boolean);
+    const vsHtml=vsItems.length?vsItems.map(v=>`<div>${esc(v)}</div>`).join(''):'—';
+    const allergyHtml=r.allergy==='Yes'?`<div class="cell-warn">⚠️ Allergy: ${esc(r.allergydetail||'Yes')}</div>`:'';
+    const tr=document.createElement('tr');
+    if(isAdmin)tr.classList.add('admin-row');
+    tr.innerHTML=`
+      <td style="font-weight:700;color:#1A2740;">${filtered.length-i}</td>
+      <td><div class="cell-main">${fmt(r.date)}</div><div class="cell-sub">${esc(r.time)}</div></td>
+      <td>
+        <div class="cell-main">${esc(r.name)}</div>
+        <div class="cell-sub">${[r.age?r.age+'y':'',r.gender].filter(Boolean).join(' · ')}</div>
+        <div class="cell-sub">${esc(r.company||'')}</div>
+        <div class="cell-navy">${esc(r.contact||'')}</div>
+        ${isAdmin?filedTag(r.filedBy):''}
+      </td>
+      <td><div class="cell-main">${esc(r.location||'—')}</div><div class="cell-sub">${esc(r.activity||'')}</div></td>
+      <td>${r.typeofcase?typeBadge(r.typeofcase):'—'}</td>
+      <td class="cell-wrap">
+        <div class="cell-main">${esc(r.complaint)}</div>
+        ${r.bodypart?`<div class="cell-sub">🦴 ${esc(r.bodypart)}</div>`:''}
+        ${r.nature?`<div class="cell-sub">Nature: ${esc(r.nature)}</div>`:''}
+        ${r.cause?`<div class="cell-sub">Cause: ${esc(r.cause)}</div>`:''}
+      </td>
+      <td>${severityBadge(r.severity)}</td>
+      <td style="font-size:0.74rem;white-space:nowrap;">${vsHtml}</td>
+      <td class="cell-wrap">
+        <div style="font-size:0.77rem;">${esc(r.treatment||'—')}</div>
+        ${r.medicine?`<div class="cell-sub">💊 ${esc(r.medicine)}</div>`:''}
+        ${allergyHtml}
+      </td>
+      <td style="font-size:0.75rem;max-width:110px;white-space:normal;">${esc(r.ppeworn||'—')}</td>
+      <td>
+        ${statusBadge(r.status)}
+        ${r.fittowork?`<div style="margin-top:4px;">${fitBadge(r.fittowork)}</div>`:''}
+        ${r.losttime?`<div class="cell-sub">Lost time: ${esc(r.losttime)}</div>`:''}
+      </td>
+      <td>
+        <div style="font-size:0.77rem;font-weight:600;">${r.referralneeded==='Yes'?'✅ Yes':(r.referralneeded||'—')}</div>
+        ${r.hospitalreferred?`<div class="cell-sub" style="white-space:normal;">${esc(r.hospitalreferred)}</div>`:''}
+      </td>
+      <td>
+        <div class="cell-main">${esc(r.attendant||'—')}</div>
+        ${r.witness?`<div class="cell-sub">Witness: ${esc(r.witness)}</div>`:''}
+        ${r.nursesig?`<div class="cell-sub">Sig: ${esc(r.nursesig)}</div>`:''}
+      </td>
+      <td style="white-space:nowrap;">
+        <button class="btn-edit" onclick="editEntry('${r.id}')">Edit</button>
+        ${isAdmin?`<button class="btn-del" onclick="deleteEntry('${r.id}')">Delete</button>`:''}
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  const td=logs.filter(r=>r.date===todayStr());
+  document.getElementById('st-total').textContent=td.length;
+  document.getElementById('st-ongoing').textContent=td.filter(r=>r.status==='Ongoing').length;
+  document.getElementById('st-treated').textContent=td.filter(r=>r.status==='Treated').length;
+  document.getElementById('st-referred').textContent=td.filter(r=>r.status==='Referred').length;
+}
+
+document.getElementById('filter-date').value=todayStr();
+document.getElementById('filter-date').addEventListener('change',renderTable);
+document.getElementById('user-name-input').addEventListener('input',renderTable);
+function clearFilter(){document.getElementById('filter-date').value='';renderTable();}
+
+function toggleAllergyDetail(){document.getElementById('allergy-detail-wrap').style.display=document.getElementById('f-allergy').value==='Yes'?'':'none';}
+function g(id){return document.getElementById(id);}
+function setFields(r){
+  g('f-date').value=r.date||todayStr();g('f-time').value=r.time||nowTime();
+  g('f-name').value=r.name||'';g('f-contact').value=r.contact||'';
+  g('f-age').value=r.age||'';g('f-gender').value=r.gender||'';
+  g('f-company').value=r.company||'';g('f-allergy').value=r.allergy||'';
+  g('f-allergydetail').value=r.allergydetail||'';
+  g('allergy-detail-wrap').style.display=r.allergy==='Yes'?'':'none';
+  g('f-location').value=r.location||'';g('f-activity').value=r.activity||'';
+  g('f-complaint').value=r.complaint||'';g('f-bodypart').value=r.bodypart||'';
+  g('f-typeofcase').value=r.typeofcase||'';g('f-nature').value=r.nature||'';
+  g('f-cause').value=r.cause||'';g('f-ppeworn').value=r.ppeworn||'';
+  g('f-witness').value=r.witness||'';g('f-severity').value=r.severity||'Minor';
+  g('f-bp').value=r.bp||'';g('f-pr').value=r.pr||'';g('f-rr').value=r.rr||'';
+  g('f-temp').value=r.temp||'';g('f-spo2').value=r.spo2||'';
+  g('f-treatment').value=r.treatment||'';g('f-medicine').value=r.medicine||'';
+  g('f-status').value=r.status||'Treated';g('f-fittowork').value=r.fittowork||'';
+  g('f-losttime').value=r.losttime||'';g('f-referralneeded').value=r.referralneeded||'';
+  g('f-hospitalreferred').value=r.hospitalreferred||'';
+  g('f-attendant').value=r.attendant||'';g('f-remarks').value=r.remarks||'';
+  g('f-nursesig').value=r.nursesig||'';g('f-patientsig').value=r.patientsig||'';
+}
+function getFields(){
+  return{date:g('f-date').value,time:g('f-time').value,name:g('f-name').value.trim(),contact:g('f-contact').value.trim(),age:g('f-age').value.trim(),gender:g('f-gender').value,company:g('f-company').value,allergy:g('f-allergy').value,allergydetail:g('f-allergydetail').value.trim(),location:g('f-location').value.trim(),activity:g('f-activity').value.trim(),complaint:g('f-complaint').value.trim(),bodypart:g('f-bodypart').value.trim(),typeofcase:g('f-typeofcase').value,nature:g('f-nature').value.trim(),cause:g('f-cause').value.trim(),ppeworn:g('f-ppeworn').value.trim(),witness:g('f-witness').value.trim(),severity:g('f-severity').value,bp:g('f-bp').value.trim(),pr:g('f-pr').value.trim(),rr:g('f-rr').value.trim(),temp:g('f-temp').value.trim(),spo2:g('f-spo2').value.trim(),treatment:g('f-treatment').value.trim(),medicine:g('f-medicine').value.trim(),status:g('f-status').value,fittowork:g('f-fittowork').value,losttime:g('f-losttime').value,referralneeded:g('f-referralneeded').value,hospitalreferred:g('f-hospitalreferred').value.trim(),attendant:g('f-attendant').value.trim(),remarks:g('f-remarks').value.trim(),nursesig:g('f-nursesig').value.trim(),patientsig:g('f-patientsig').value.trim()};
+}
+function openPanel(reset=true){
+  if(reset){editId=null;g('panel-title').textContent='Add New Patient Entry';setFields({});}
+  g('panel-overlay').classList.add('open');
+  g('panel-overlay').querySelector('.panel-body').scrollTop=0;
+}
+function closePanel(){g('panel-overlay').classList.remove('open');}
+function overlayClick(e){if(e.target===g('panel-overlay'))closePanel();}
+
+async function saveEntry(){
+  const f=getFields();
+  if(!f.name||!f.date||!f.time||!f.complaint){showToast('Fill in required fields: Date, Time, Name, Complaint.','err');return;}
+  if(!currentUser()||currentUser()==='Unknown'){showToast('Please enter your name first.','err');return;}
+  const btn=g('save-btn');btn.textContent='Saving…';btn.disabled=true;
+  const entry={id:editId||uid(),filedBy:editId?(logs.find(r=>r.id===editId)||{}).filedBy||currentUser():currentUser(),...f};
+  if(editId){const idx=logs.findIndex(r=>r.id===editId);if(idx!==-1)logs[idx]=entry;}
+  else logs.push(entry);
+  const ok=await saveToStorage();
+  btn.textContent='Save Entry';btn.disabled=false;
+  if(ok){showToast(editId?'Entry updated.':'Entry saved.','ok');closePanel();renderTable();}
+  else{showToast('Save failed.','err');if(!editId)logs.pop();}
+}
+function editEntry(id){const r=logs.find(l=>l.id===id);if(!r)return;editId=id;g('panel-title').textContent='Edit Patient Entry';setFields(r);openPanel(false);}
+async function deleteEntry(id){if(!confirm('Delete this entry? Cannot be undone.'))return;logs=logs.filter(r=>r.id!==id);await saveToStorage();renderTable();showToast('Entry deleted.','ok');}
+
+let toastTimer;
+function showToast(msg,type='ok'){const t=g('toast');t.textContent=msg;t.className='toast show '+type;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='toast',3200);}
+
+async function init(){
+  const ok=await loadFromStorage();
+  const ls=document.getElementById('loading-screen');
+  ls.style.transition='opacity 0.4s';ls.style.opacity='0';
+  setTimeout(()=>ls.style.display='none',450);
+  setSyncState(ok?'live':'error');renderTable();
+  setInterval(poll,15000);
+}
+init();
+</script>
+</body>
+</html>
